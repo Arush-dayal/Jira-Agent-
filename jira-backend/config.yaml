@@ -1,0 +1,31 @@
+# agentd config. Run: go run ./cmd -config config.yaml
+# The model's bearer token is never in this file: it is read from the environment variable named by
+# api_key_env (AGENTD_MODEL_KEY if that is not set).
+
+# Branch the orchestrator clones and branches from. It must exist in every repo below.
+base_branch: main
+
+# Repos the TUI may ask the backend to work on (must match the URLs in the TUI's epic map).
+allowed_repos:
+  - https://github.com/YOUR-ORG/payments-api.git
+  - https://github.com/YOUR-ORG/ledger-service.git
+
+# Models the backend can call. Exactly the entries with enabled: true are candidates:
+# none enabled is an error; if several are enabled, the first one is used.
+models:
+  - id: gateway
+    endpoint: http://YOUR-GATEWAY:8000/v1   # OpenAI-compatible base URL
+    model: YOUR-MODEL-NAME
+    enabled: false
+  - id: ollama
+    endpoint: http://localhost:11434/v1
+    model: qwen2.5-coder:7b                  # exact name from `ollama list`
+    enabled: false
+  - id: isoquant
+    endpoint: https://api.isoquant.ai/v1
+    model: deepseek-v4.1-flash
+    api_key_env: ISOQUANT_API_KEY            # env var holding the bearer token (default AGENTD_MODEL_KEY)
+    headers:
+      Isoquant-ZDR: required
+    reasoning_effort: high                   # optional: low, medium or high
+    enabled: true

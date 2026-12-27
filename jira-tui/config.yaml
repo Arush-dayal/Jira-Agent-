@@ -1,0 +1,6 @@
+# jira-tui config. Run: go run ./cmd -config config.yaml
+
+jira:
+  # Jira REST API base URL. Not used yet: tickets still come from the built-in mock until
+  # a real Jira client is added, and that client will read this value.
+  endpoint: https://jira-uat.example.internal/rest/api/2
