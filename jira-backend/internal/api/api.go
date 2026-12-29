@@ -39,15 +39,6 @@ type Tools struct {
 	Test          []string `json:"test"` // run by the backend to verify, e.g. ["go","test","./..."]
 }
 
-// Model is set in backend config, not sent by the TUI.
-type Model struct {
-	Endpoint        string            `json:"endpoint"` // OpenAI-compatible base URL, e.g. http://gateway/v1
-	Name            string            `json:"name"`
-	APIKeyEnv       string            `json:"api_key_env,omitempty"`      // env var holding the bearer token; AGENTD_MODEL_KEY if empty
-	Headers         map[string]string `json:"headers,omitempty"`          // extra request headers
-	ReasoningEffort string            `json:"reasoning_effort,omitempty"` // sent as reasoning_effort when set
-}
-
 type Limits struct {
 	MaxSteps          int `json:"max_steps"`
 	MaxTestRounds     int `json:"max_test_rounds"`

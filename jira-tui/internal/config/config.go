@@ -1,4 +1,5 @@
-// Package config loads the TUI's config.yaml.
+// Package config reads the TUI's config.yaml into memory. main calls GetConfig once at
+// startup and hands each part to the code that needs it; nothing else reads the config.
 package config
 
 import (
@@ -9,16 +10,18 @@ import (
 	"github.com/spf13/viper"
 )
 
-type Jira struct {
+// Config mirrors config.yaml.
+type Config struct {
+	Jira JiraConfig `mapstructure:"jira"`
+}
+
+type JiraConfig struct {
 	Endpoint string `mapstructure:"endpoint"` // Jira REST base URL, e.g. https://jira-uat.example/rest/api/2
 }
 
-type Config struct {
-	Jira Jira `mapstructure:"jira"`
-}
-
-// Load reads and checks the YAML file. Unknown keys are an error, like a typo would be.
-func Load(path string) (*Config, error) {
+// GetConfig reads and checks the YAML file. Unknown keys are an error, like a typo would
+// be. Call it only from main.
+func GetConfig(path string) (*Config, error) {
 	v := viper.New()
 	v.SetConfigFile(path)
 	v.SetConfigType("yaml")

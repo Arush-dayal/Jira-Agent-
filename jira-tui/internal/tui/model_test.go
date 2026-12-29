@@ -52,7 +52,7 @@ func TestListSelectDetails(t *testing.T) {
 	if strings.Contains(o, "PAY-110") {
 		t.Fatal("other user's ticket listed")
 	}
-	if !(strings.Index(o, "PAY-101") < strings.Index(o, "LED-220") && strings.Index(o, "LED-220") < strings.Index(o, "OPS-12")) {
+	if !(strings.Index(o, "PAY-101") < strings.Index(o, "DL-220") && strings.Index(o, "DL-220") < strings.Index(o, "OPS-12")) {
 		t.Fatalf("not sorted:\n%s", o)
 	}
 

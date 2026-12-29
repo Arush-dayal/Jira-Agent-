@@ -18,75 +18,87 @@ func write(t *testing.T, body string) string {
 
 const repos = "allowed_repos:\n  - https://github.com/o/a.git\n"
 
-func TestLoadPicksEnabledModel(t *testing.T) {
-	c, err := Load(write(t, "base_branch: main\n"+repos+`models:
+func TestGetConfigPicksEnabledModel(t *testing.T) {
+	c, err := GetConfig(write(t, "base_branch: main\n"+repos+`models:
   - {id: gateway, endpoint: "http://gw/v1", model: big, enabled: false}
   - {id: ollama, endpoint: "http://localhost:11434/v1", model: qwen, enabled: true}
 `))
 	if err != nil {
 		t.Fatal(err)
 	}
-	m, id, err := c.Model()
-	if err != nil || id != "ollama" || m.Name != "qwen" || m.Endpoint != "http://localhost:11434/v1" {
-		t.Fatalf("%+v %q %v", m, id, err)
+	m, err := c.EnabledModel()
+	if err != nil || m.ID != "ollama" || m.Model != "qwen" || m.Endpoint != "http://localhost:11434/v1" {
+		t.Fatalf("%+v %v", m, err)
 	}
-	if c.BaseBranch != "main" || !c.RepoAllowed("https://github.com/o/a") {
+	if m.MaxTokens != 2048 || m.APIKeyEnv != "AGENTD_MODEL_KEY" {
+		t.Fatalf("defaults not filled in: %+v", m)
+	}
+	if c.BaseBranch != "main" || !c.AllowedRepos.Allowed("https://github.com/o/a") || c.AllowedRepos.Allowed("https://github.com/o/b") {
 		t.Fatalf("%+v", c)
 	}
 }
 
 func TestNoModelEnabledIsAnError(t *testing.T) {
-	c, err := Load(write(t, repos+"models:\n  - {id: a, endpoint: x, model: y, enabled: false}\n"))
+	c, err := GetConfig(write(t, repos+"models:\n  - {id: a, endpoint: x, model: y, enabled: false}\n"))
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, _, err := c.Model(); err == nil || !strings.Contains(err.Error(), "no model is enabled") {
+	if _, err := c.EnabledModel(); err == nil || !strings.Contains(err.Error(), "no model is enabled") {
 		t.Fatalf("%v", err)
 	}
 }
 
 func TestSeveralEnabledUsesOne(t *testing.T) {
-	c, _ := Load(write(t, repos+"models:\n  - {id: a, endpoint: e1, model: m1, enabled: true}\n  - {id: b, endpoint: e2, model: m2, enabled: true}\n"))
-	if _, id, err := c.Model(); err != nil || (id != "a" && id != "b") {
-		t.Fatalf("%q %v", id, err)
+	c, err := GetConfig(write(t, repos+"models:\n  - {id: a, endpoint: e1, model: m1, enabled: true}\n  - {id: b, endpoint: e2, model: m2, enabled: true}\n"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if m, err := c.EnabledModel(); err != nil || (m.ID != "a" && m.ID != "b") {
+		t.Fatalf("%q %v", m.ID, err)
 	}
 }
 
 func TestBadFiles(t *testing.T) {
 	for name, body := range map[string]string{
-		"unknown key": repos + "modles: []\n",
-		"no repos":    "models: []\n",
-		"bad branch":  repos + "base_branch: --x\n",
-		"not yaml":    "a: [b\n",
+		"unknown key":          repos + "modles: []\n",
+		"no repos":             "models: []\n",
+		"bad branch":           repos + "base_branch: --x\n",
+		"not yaml":             "a: [b\n",
+		"max_tokens too large": repos + "models: [{id: a, endpoint: e, model: m, enabled: true, max_tokens: 20000}]\n",
+		"max_tokens negative":  repos + "models: [{id: a, endpoint: e, model: m, enabled: true, max_tokens: -1}]\n",
 	} {
-		if _, err := Load(write(t, body)); err == nil {
+		if _, err := GetConfig(write(t, body)); err == nil {
 			t.Errorf("%s: want error", name)
 		}
 	}
-	if _, err := Load(filepath.Join(t.TempDir(), "missing.yaml")); err == nil {
+	if _, err := GetConfig(filepath.Join(t.TempDir(), "missing.yaml")); err == nil {
 		t.Error("missing file: want error")
 	}
-	c, _ := Load(write(t, repos+"models:\n  - {id: a, enabled: true}\n"))
-	if _, _, err := c.Model(); err == nil {
+	c, err := GetConfig(write(t, repos+"models:\n  - {id: a, enabled: true}\n"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := c.EnabledModel(); err == nil {
 		t.Error("enabled model without endpoint: want error")
 	}
 }
 
 func TestModelExtras(t *testing.T) {
-	c, err := Load(write(t, repos+`models:
+	c, err := GetConfig(write(t, repos+`models:
   - id: iso
     endpoint: https://api.example/v1
     model: m
     api_key_env: ISO_KEY
     headers: {Isoquant-ZDR: required}
     reasoning_effort: high
+    max_tokens: 4096
     enabled: true
 `))
 	if err != nil {
 		t.Fatal(err)
 	}
-	m, _, _ := c.Model()
-	if m.APIKeyEnv != "ISO_KEY" || m.Headers["isoquant-zdr"] != "required" || m.ReasoningEffort != "high" {
+	m, _ := c.EnabledModel()
+	if m.APIKeyEnv != "ISO_KEY" || m.Headers["isoquant-zdr"] != "required" || m.ReasoningEffort != "high" || m.MaxTokens != 4096 {
 		t.Fatalf("%+v", m)
 	}
 }

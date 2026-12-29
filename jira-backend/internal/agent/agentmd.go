@@ -140,7 +140,7 @@ func (a *Agent) explore(ro *tools.Broker) (string, error) {
 		}
 		a.set(api.StateCoding, fmt.Sprintf("exploring repo to write %s (step %d)", agentMDName, step))
 		msgs = a.fit(msgs, win, step)
-		reply, usage, err := a.deps.LLM.Chat(a.ctx, a.deps.Model.Endpoint, a.deps.Model.Name, msgs, specs, replyTokens)
+		reply, usage, err := a.deps.LLM.Chat(a.ctx, msgs, specs, 0)
 		if err != nil {
 			return "", err
 		}

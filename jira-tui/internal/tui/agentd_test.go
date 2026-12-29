@@ -46,7 +46,7 @@ func TestStartTwoTickets(t *testing.T) {
 		Agentd: fa, Test: []string{"go", "test", "./..."}})
 
 	m = typeCmd(t, m, "start PAY-101")
-	m = typeCmd(t, m, "start LED-220")
+	m = typeCmd(t, m, "start DL-220")
 	if len(fa.started) != 2 || fa.started[0].Repo.URL == fa.started[1].Repo.URL {
 		t.Fatalf("want two tickets on two repos: %+v", fa.started)
 	}
@@ -62,7 +62,7 @@ func TestStartTwoTickets(t *testing.T) {
 	m = typeCmd(t, m, "agents")
 	m = typeCmd(t, m, "status PAY-101")
 	m = typeCmd(t, m, "logs PAY-101")
-	for _, want := range []string{"PAY-101", "LED-220", "pushed", "tool read go.mod"} {
+	for _, want := range []string{"PAY-101", "DL-220", "pushed", "tool read go.mod"} {
 		if !strings.Contains(out(m), want) {
 			t.Fatalf("output missing %q:\n%s", want, out(m))
 		}

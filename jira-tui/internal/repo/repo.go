@@ -13,9 +13,10 @@ type EpicMap map[string]string
 
 func DefaultEpicMap() EpicMap {
 	return EpicMap{
-		// Replace the two GitHub URLs with your own repos; they must also be in agentd.json allowed_repos.
+		// Replace the two GitHub URLs with your own repos; they must also be in allowed_repos in jira-backend/config.yaml.
 		"PAY-EPIC-1": "https://github.com/YOUR-ORG/payments-api.git",
 		"LED-EPIC-7": "https://github.com/YOUR-ORG/ledger-service.git",
+		"DL-EPIC-1":  "https://github.com/Arush-dayal/StyleTransferNet.git",
 		"OPS-EPIC-2": "https://git.example.internal/ops/gateway-config.git",
 	}
 }

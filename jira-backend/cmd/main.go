@@ -31,26 +31,23 @@ func main() {
 	check := flag.Bool("check", false, "send two test requests to the enabled model (plain chat, then a tool call), print the result and exit")
 	flag.Parse()
 
-	cfg, err := config.Load(*cfgPath)
+	// The only read of config.yaml. Below, each part goes only to the code that needs it.
+	cfg, err := config.GetConfig(*cfgPath)
 	if err != nil {
 		log.Fatal(err)
 	}
-	model, modelID, err := cfg.Model()
+	model, err := cfg.EnabledModel()
 	if err != nil {
 		log.Fatal(err)
 	}
 
-	keyEnv := model.APIKeyEnv
-	if keyEnv == "" {
-		keyEnv = "AGENTD_MODEL_KEY"
+	key := os.Getenv(model.APIKeyEnv)
+	if key == "" {
+		log.Printf("warning: %s is not set; requests go out without a bearer token", model.APIKeyEnv)
 	}
-	client := llm.New(os.Getenv(keyEnv))
-	client.Headers, client.ReasoningEffort = model.Headers, model.ReasoningEffort
-	if client.Key == "" {
-		log.Printf("warning: %s is not set; requests go out without a bearer token", keyEnv)
-	}
+	client := llm.New(model, key)
 	if *check {
-		os.Exit(checkModel(client, model, modelID))
+		os.Exit(checkModel(client, model))
 	}
 	if err := os.MkdirAll(*data, 0o700); err != nil {
 		log.Fatal(err)
@@ -62,9 +59,8 @@ func main() {
 
 	o := orchestrator.New(*max, filepath.Join(*data, "runs"), agent.Deps{
 		LLM:      client,
-		Model:    model,
 		NotesDir: filepath.Join(*data, "repo-notes"),
-	}, cfg.RepoAllowed, cfg.BaseBranch)
+	}, cfg.AllowedRepos.Allowed, cfg.BaseBranch)
 	srv := &http.Server{Handler: server.Handler(o), ReadHeaderTimeout: 10 * time.Second}
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
@@ -76,7 +72,7 @@ func main() {
 		defer cancel()
 		srv.Shutdown(sctx)
 	}()
-	log.Printf("agentd listening on %s (max %d agents, branches from %s, model %s at %s)", *socket, *max, cfg.BaseBranch, modelID, model.Endpoint)
+	log.Printf("agentd listening on %s (max %d agents, branches from %s, model %s at %s)", *socket, *max, cfg.BaseBranch, model.ID, model.Endpoint)
 	if err := srv.Serve(ln); err != nil && !errors.Is(err, http.ErrServerClosed) {
 		log.Fatal(err)
 	}

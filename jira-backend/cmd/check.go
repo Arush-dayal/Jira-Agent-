@@ -6,18 +6,18 @@ import (
 	"fmt"
 	"time"
 
-	"agentd/internal/api"
+	"agentd/internal/config"
 	"agentd/internal/llm"
 )
 
 // checkModel proves the gateway, key, headers and tool calling work before any agent runs.
 // It returns the process exit code.
-func checkModel(c *llm.Client, m api.Model, id string) int {
+func checkModel(c *llm.Client, m config.ModelConfig) int {
 	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Minute)
 	defer cancel()
-	fmt.Printf("model %q (%s) at %s, reasoning_effort=%q\n", m.Name, id, m.Endpoint, m.ReasoningEffort)
+	fmt.Printf("model %q (%s) at %s, reasoning_effort=%q, max_tokens=%d\n", m.Model, m.ID, m.Endpoint, m.ReasoningEffort, m.MaxTokens)
 
-	reply, u, err := c.Chat(ctx, m.Endpoint, m.Name, []llm.Message{{Role: "user", Content: "Hello!"}}, nil, 2048)
+	reply, u, err := c.Chat(ctx, []llm.Message{{Role: "user", Content: "Hello!"}}, nil, 0)
 	if err != nil {
 		fmt.Println("1. plain chat: FAILED:", err)
 		return 1
@@ -26,7 +26,7 @@ func checkModel(c *llm.Client, m api.Model, id string) int {
 
 	tool := llm.Tool{Type: "function", Function: llm.ToolSpec{Name: "read_file", Description: "Read a file.",
 		Parameters: json.RawMessage(`{"type":"object","properties":{"path":{"type":"string"}},"required":["path"]}`)}}
-	reply, u, err = c.Chat(ctx, m.Endpoint, m.Name, []llm.Message{{Role: "user", Content: "Use the read_file tool to read go.mod."}}, []llm.Tool{tool}, 2048)
+	reply, u, err = c.Chat(ctx, []llm.Message{{Role: "user", Content: "Use the read_file tool to read go.mod."}}, []llm.Tool{tool}, 0)
 	if err != nil {
 		fmt.Println("2. tool call: FAILED:", err)
 		return 1

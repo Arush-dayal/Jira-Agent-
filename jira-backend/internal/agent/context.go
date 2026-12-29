@@ -10,10 +10,9 @@ import (
 )
 
 // The model's window is about 30k tokens. We keep each request under contextBudget
-// tokens, which leaves room for the reply (replyTokens) and for estimate error.
+// tokens, which leaves room for the reply (max_tokens in config.yaml, at most 8192) and for estimate error.
 const (
 	contextBudget = 20000 // tokens
-	replyTokens   = 2048
 	summaryTokens = 400
 	keepRecent    = 6 // messages never summarized or shrunk
 	elided        = "[elided to save context]"

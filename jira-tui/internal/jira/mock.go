@@ -33,10 +33,9 @@ func NewMock() *Mock {
 			Documents:   []Document{{"Payments API spec", "https://docs.example.internal/payments/openapi.yaml"}},
 		},
 		{
-			Key: "LED-220", Summary: "Expose ledger balance snapshot endpoint", Status: StatusInDev,
-			Assignee: "ash", EpicID: "LED-EPIC-7",
-			Description: "Add GET /v1/accounts/{id}/balance returning the latest snapshot and its timestamp.",
-			Documents:   []Document{{"Ledger service API", "https://docs.example.internal/ledger/api"}},
+			Key: "DL-220", Summary: "Included data augmentation", Status: StatusInDev,
+			Assignee: "ash", EpicID: "DL-EPIC-1",
+			Description: "Add data augmentation before model pass for style transfer. In IM2IM_model.py file, increase number of data augmentations and image transforms before training and inference",
 		},
 		{
 			Key: "OPS-12", Summary: "Rotate gateway TLS certificates", Status: StatusDone,

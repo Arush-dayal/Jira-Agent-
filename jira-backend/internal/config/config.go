@@ -1,4 +1,5 @@
-// Package config loads the backend's config.yaml.
+// Package config reads the backend's config.yaml into memory. main calls GetConfig once at
+// startup and hands each part to the code that needs it; nothing else reads the config.
 package config
 
 import (
@@ -7,30 +8,37 @@ import (
 	"strings"
 
 	"github.com/spf13/viper"
-
-	"agentd/internal/api"
 )
 
-// ModelEntry is one model the backend could call. Only enabled entries are used.
-type ModelEntry struct {
-	ID       string `mapstructure:"id"`       // label for logs, e.g. "gateway" or "ollama"
-	Endpoint string `mapstructure:"endpoint"` // OpenAI-compatible base URL, e.g. http://host:11434/v1
-	Model    string `mapstructure:"model"`    // model name sent in the request
-	Enabled  bool   `mapstructure:"enabled"`
+// Config mirrors config.yaml.
+type Config struct {
+	BaseBranch   string        `mapstructure:"base_branch"`   // branch the orchestrator clones, e.g. develop
+	AllowedRepos RepoList      `mapstructure:"allowed_repos"` // repo URLs the TUI may ask for
+	Models       []ModelConfig `mapstructure:"models"`
+}
 
+// ModelConfig is one entry under models. Only enabled entries are used.
+type ModelConfig struct {
+	ID              string            `mapstructure:"id"`       // label for logs, e.g. "gateway" or "ollama"
+	Endpoint        string            `mapstructure:"endpoint"` // OpenAI-compatible base URL, e.g. http://host:11434/v1
+	Model           string            `mapstructure:"model"`    // model name sent in the request
+	Enabled         bool              `mapstructure:"enabled"`
 	APIKeyEnv       string            `mapstructure:"api_key_env"`      // env var with the bearer token (default AGENTD_MODEL_KEY)
 	Headers         map[string]string `mapstructure:"headers"`          // extra request headers
 	ReasoningEffort string            `mapstructure:"reasoning_effort"` // low, medium or high; omitted when empty
+	MaxTokens       int               `mapstructure:"max_tokens"`       // longest reply (default 2048)
 }
 
-type Config struct {
-	BaseBranch   string       `mapstructure:"base_branch"`   // branch the orchestrator clones, e.g. develop
-	AllowedRepos []string     `mapstructure:"allowed_repos"` // repo URLs the TUI may ask for
-	Models       []ModelEntry `mapstructure:"models"`
-}
+const (
+	defaultKeyEnv    = "AGENTD_MODEL_KEY"
+	defaultMaxTokens = 2048
+	// maxTokensLimit keeps a full request (about 20k tokens) plus the reply inside the 30k window.
+	maxTokensLimit = 8192
+)
 
-// Load reads and checks the YAML file. Unknown keys are an error, like a typo would be.
-func Load(path string) (*Config, error) {
+// GetConfig reads the YAML file, fills in defaults and checks the values. Unknown keys are
+// an error, like a typo would be. Call it only from main.
+func GetConfig(path string) (*Config, error) {
 	v := viper.New()
 	v.SetConfigFile(path)
 	v.SetConfigType("yaml")
@@ -50,27 +58,42 @@ func Load(path string) (*Config, error) {
 	if len(c.AllowedRepos) == 0 {
 		return nil, errors.New("config: allowed_repos is empty")
 	}
+	for i := range c.Models {
+		m := &c.Models[i]
+		if m.APIKeyEnv == "" {
+			m.APIKeyEnv = defaultKeyEnv
+		}
+		if m.MaxTokens == 0 {
+			m.MaxTokens = defaultMaxTokens
+		}
+		if m.MaxTokens < 0 || m.MaxTokens > maxTokensLimit {
+			return nil, fmt.Errorf("config: model %q: max_tokens must be between 1 and %d", m.ID, maxTokensLimit)
+		}
+	}
 	return &c, nil
 }
 
-// Model returns the model to call: the first entry with enabled: true. It is an error
-// if none is enabled. If several are, any may be used; the first is taken.
-func (c *Config) Model() (api.Model, string, error) {
+// EnabledModel returns the model to call: the first entry with enabled: true. It is an
+// error if none is enabled. If several are, any may be used; the first is taken.
+func (c *Config) EnabledModel() (ModelConfig, error) {
 	for _, m := range c.Models {
 		if !m.Enabled {
 			continue
 		}
 		if m.Endpoint == "" || m.Model == "" {
-			return api.Model{}, "", fmt.Errorf("config: enabled model %q needs endpoint and model", m.ID)
+			return ModelConfig{}, fmt.Errorf("config: enabled model %q needs endpoint and model", m.ID)
 		}
-		return api.Model{Endpoint: m.Endpoint, Name: m.Model, APIKeyEnv: m.APIKeyEnv, Headers: m.Headers, ReasoningEffort: m.ReasoningEffort}, m.ID, nil
+		return m, nil
 	}
-	return api.Model{}, "", errors.New("config: no model is enabled (set enabled: true on one entry in models)")
+	return ModelConfig{}, errors.New("config: no model is enabled (set enabled: true on one entry in models)")
 }
 
-// RepoAllowed compares URLs ignoring a trailing slash or .git.
-func (c *Config) RepoAllowed(url string) bool {
-	for _, r := range c.AllowedRepos {
+// RepoList is the allowed_repos part of the config.
+type RepoList []string
+
+// Allowed compares URLs ignoring a trailing slash or .git.
+func (l RepoList) Allowed(url string) bool {
+	for _, r := range l {
 		if norm(r) == norm(url) {
 			return true
 		}

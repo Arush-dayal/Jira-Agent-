@@ -7,7 +7,7 @@ base_branch: main
 
 # Repos the TUI may ask the backend to work on (must match the URLs in the TUI's epic map).
 allowed_repos:
-  - https://github.com/YOUR-ORG/payments-api.git
+  - https://github.com/Arush-dayal/StyleTransferNet.git
   - https://github.com/YOUR-ORG/ledger-service.git
 
 # Models the backend can call. Exactly the entries with enabled: true are candidates:
@@ -24,8 +24,9 @@ models:
   - id: isoquant
     endpoint: https://api.isoquant.ai/v1
     model: deepseek-v4.1-flash
-    api_key_env: ISOQUANT_API_KEY            # env var holding the bearer token (default AGENTD_MODEL_KEY)
+    api_key_env: ISOQUANT_APIKEY             # env var holding the bearer token (default AGENTD_MODEL_KEY)
     headers:
       Isoquant-ZDR: required
-    reasoning_effort: high                   # optional: low, medium or high
+    reasoning_effort: low                    # optional: low, medium or high
+    max_tokens: 4096                         # optional: longest reply, thinking included (default 2048, at most 8192)
     enabled: true

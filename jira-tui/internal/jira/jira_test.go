@@ -12,7 +12,7 @@ func TestAssignedToFiltersAndSorts(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := []string{"NEW-1", "PAY-101", "PAY-104", "LED-220", "OPS-12"}
+	want := []string{"NEW-1", "PAY-101", "PAY-104", "DL-220", "OPS-12"}
 	if len(ts) != len(want) {
 		t.Fatalf("got %d tickets", len(ts))
 	}

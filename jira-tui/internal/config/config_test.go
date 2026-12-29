@@ -15,8 +15,8 @@ func write(t *testing.T, body string) string {
 	return p
 }
 
-func TestLoad(t *testing.T) {
-	c, err := Load(write(t, "jira:\n  endpoint: https://jira-uat.example/rest/api/2/\n"))
+func TestGetConfig(t *testing.T) {
+	c, err := GetConfig(write(t, "jira:\n  endpoint: https://jira-uat.example/rest/api/2/\n"))
 	if err != nil || c.Jira.Endpoint != "https://jira-uat.example/rest/api/2" {
 		t.Fatalf("%+v %v", c, err)
 	}
@@ -29,11 +29,11 @@ func TestBadFiles(t *testing.T) {
 		"unknown key": "jira:\n  endpoint: http://x\n  user: me\n",
 		"not yaml":    "jira: [x\n",
 	} {
-		if _, err := Load(write(t, body)); err == nil {
+		if _, err := GetConfig(write(t, body)); err == nil {
 			t.Errorf("%s: want error", name)
 		}
 	}
-	if _, err := Load(filepath.Join(t.TempDir(), "missing.yaml")); err == nil {
+	if _, err := GetConfig(filepath.Join(t.TempDir(), "missing.yaml")); err == nil {
 		t.Error("missing file: want error")
 	}
 }

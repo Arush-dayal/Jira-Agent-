@@ -18,6 +18,7 @@ import (
 
 	"agentd/internal/agent"
 	"agentd/internal/api"
+	"agentd/internal/config"
 	"agentd/internal/llm"
 	"agentd/internal/orchestrator"
 )
@@ -112,7 +113,7 @@ func setup(t *testing.T, gate chan struct{}) *env {
 
 	data := t.TempDir()
 	o := orchestrator.New(7, filepath.Join(data, "runs"), agent.Deps{
-		LLM: llm.New(""), Model: api.Model{Endpoint: ms.URL, Name: "fake"},
+		LLM:      llm.New(config.ModelConfig{Endpoint: ms.URL, Model: "fake"}, ""),
 		NotesDir: filepath.Join(data, "repo-notes"),
 	}, func(u string) bool { return strings.HasPrefix(u, root) }, "develop")
 	sock := filepath.Join(t.TempDir(), "a.sock")

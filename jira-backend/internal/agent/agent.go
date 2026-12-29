@@ -26,7 +26,6 @@ import (
 // Deps are shared by all agents.
 type Deps struct {
 	LLM      *llm.Client
-	Model    api.Model
 	NotesDir string // where generated repo overviews are cached; empty turns the cache off
 }
 
@@ -263,7 +262,7 @@ func (a *Agent) work(prepare Prepare) (string, error) {
 		a.set(api.StateCoding, fmt.Sprintf("step %d: asking model", step))
 		a.refreshSystem(msgs) // Agent.md goes into the system message on every call
 		msgs = a.fit(msgs, win, step)
-		reply, usage, err := a.deps.LLM.Chat(a.ctx, a.deps.Model.Endpoint, a.deps.Model.Name, msgs, specs, replyTokens)
+		reply, usage, err := a.deps.LLM.Chat(a.ctx, msgs, specs, 0)
 		if err != nil {
 			return "", err
 		}
@@ -332,7 +331,7 @@ func (a *Agent) fit(msgs []llm.Message, w *window, step int) []llm.Message {
 	}
 	before := w.tokens(msgs)
 	out, notes, err := compress(a.ctx, msgs, func(ctx context.Context, sm []llm.Message) (string, error) {
-		reply, usage, err := a.deps.LLM.Chat(ctx, a.deps.Model.Endpoint, a.deps.Model.Name, sm, nil, summaryTokens)
+		reply, usage, err := a.deps.LLM.Chat(ctx, sm, nil, summaryTokens)
 		if err == nil {
 			a.logResponse(step, "summary", reply, usage)
 		}

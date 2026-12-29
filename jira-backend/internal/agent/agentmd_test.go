@@ -11,6 +11,7 @@ import (
 	"testing"
 
 	"agentd/internal/api"
+	"agentd/internal/config"
 	"agentd/internal/llm"
 )
 
@@ -50,7 +51,7 @@ func newTestAgent(t *testing.T, model *exploreModel, notes string) (*Agent, stri
 		Ticket: api.Ticket{Key: "T-1", Summary: "do it"},
 		Repo:   api.Repo{URL: "https://github.com/o/r.git"},
 		Limits: api.Limits{MaxSteps: 5, MaxTestRounds: 1, CommandTimeoutSec: 5},
-	}, Deps{LLM: llm.New(""), Model: api.Model{Endpoint: ms.URL, Name: "m"}, NotesDir: notes}, t.TempDir())
+	}, Deps{LLM: llm.New(config.ModelConfig{Endpoint: ms.URL, Model: "m"}, ""), NotesDir: notes}, t.TempDir())
 	if err != nil {
 		t.Fatal(err)
 	}

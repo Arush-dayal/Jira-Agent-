@@ -61,7 +61,8 @@ Stop with Ctrl+C: agents are stopped and the socket is removed.
   `OLLAMA_CONTEXT_LENGTH` to at least 24576, since its default window is 4096.
 - Optional per model: `api_key_env` (name of the env var holding the bearer token, default
   `AGENTD_MODEL_KEY`), `headers` (extra request headers, e.g. `Isoquant-ZDR: required`) and
-  `reasoning_effort` (sent as is). The token itself is never in the file.
+  `reasoning_effort` (sent as is),
+  `max_tokens` (longest reply, thinking included; default 2048, at most 8192). The token itself is never in the file.
 - Viper lowercases header names; HTTP treats them as the same header.
 - Unknown keys are an error. `go run ./cmd -config config.yaml -check` sends a plain chat and
   a tool-call request to the enabled model, prints token usage and exits; run it first.

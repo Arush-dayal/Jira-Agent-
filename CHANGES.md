@@ -131,3 +131,39 @@ Not verified live: the key was not available to this session (see the chat), so 
 | `jira-backend/internal/agent/difflog.go` | `scan` compares file sizes, times and modes in Go before each snapshot; git is skipped if nothing changed. If the scan cannot read something, git runs as before. The final check of an uncommitted run always uses git with a fresh index. |
 | `jira-backend/internal/agent/difflog_test.go` | Git is not started without a change; an edit that keeps size and time is found by the final check. |
 | `ARCHITECTURE.md` | Documented. |
+
+## Round 10: isoquant request settings
+
+| File | Change |
+|---|---|
+| `jira-backend/config.yaml` | `isoquant` entry matches the working curl request: key from `ISOQUANT_APIKEY` (was `ISOQUANT_API_KEY`), `reasoning_effort: low` (was `high`), `max_tokens: 4096`. |
+| `jira-backend/internal/config/config.go`, `internal/api/api.go` | New optional per-model `max_tokens` (default 2048, at most 8192). |
+| `jira-backend/internal/agent/agent.go`, `agentmd.go`, `context.go`, `cmd/check.go` | Use it instead of the fixed 2048. |
+| `jira-backend/internal/config/config_test.go` | Default, set value and too-large value. |
+| `jira-tui/internal/repo/repo.go` | Comment pointed at the removed `agentd.json`. |
+| `ARCHITECTURE.md`, `jira-backend/README.md` | Documented. |
+
+## Round 11: config read once, parts passed down from main
+
+| File | Change |
+|---|---|
+| `internal/config/config.go` (both programs) | `Load` renamed to `GetConfig`; structs mirror the YAML (`Config`, `ModelConfig`, `JiraConfig`). In the backend, defaults and the `max_tokens` check are applied there for every model entry, `Model()` became `EnabledModel()`, and `RepoAllowed` moved to `RepoList.Allowed`. |
+| `cmd/main.go` (both programs) | The only caller of `GetConfig`. The backend passes the model config to `llm.New`, and the repo check and base branch to the orchestrator. |
+| `jira-backend/internal/llm/llm.go` | The client is built from a `ModelConfig` and the key; `Chat` no longer takes the endpoint and model name. |
+| `jira-backend/internal/api/api.go`, `internal/agent/agent.go`, `agentmd.go`, `cmd/check.go` | Duplicate `api.Model` and `Deps.Model` removed. |
+| `jira-backend/internal/llm/llm_test.go` (new) | Endpoint, key, headers, model, effort and `max_tokens` all reach the gateway. |
+| Config, agent and server tests; `ARCHITECTURE.md`, `CLAUDE.md` | Updated. |
+
+## Round 12: DL-EPIC-1 test ticket
+
+| File | Change |
+|---|---|
+| `jira-tui/internal/repo/repo.go` | `DL-EPIC-1` mapped to the StyleTransferNet repo (it was only in the backend's `allowed_repos`). |
+| `jira-tui/internal/jira/mock.go` | Ticket key `DL_220` changed to `DL-220`; the backend only accepts keys like `PAY-101`. |
+| `jira-tui/internal/jira/jira_test.go`, `internal/tui/agentd_test.go`, `internal/tui/model_test.go` | Use `DL-220` instead of the removed `LED-220`. |
+
+## Round 13: run guide
+
+| File | Change |
+|---|---|
+| `RUNNING.md` (new) | Commands and config changes for running the agent on a ticket and repo, how to check results, and common errors. |

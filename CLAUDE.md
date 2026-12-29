@@ -130,7 +130,8 @@ change must be made in both files in the same change**, and checked in both test
   and a help line. Never block in `Update`.
 - **New config key:** add it to the struct (`mapstructure` tag) in the module's
   `internal/config`, to `config.yaml` with a comment, to the config test, and to the docs.
-  Unknown keys are errors on purpose.
+  Unknown keys are errors on purpose. `GetConfig` is called only from `main`; pass the new
+  value (or its sub-struct) down from there, never the whole `Config`.
 
 ## Testing patterns
 

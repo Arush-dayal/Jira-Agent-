@@ -244,7 +244,7 @@ elided, so compression cannot drop it, and an edit to the file applies on the ne
 
 The history is one in-memory slice per agent; the whole slice is resent on every call.
 `internal/agent/context.go` keeps each request under 20k tokens (the rest is the reply,
-2048 tokens, plus margin):
+`max_tokens` in `config.yaml`, 2048 by default and at most 8192, plus margin):
 
 - **Token estimate.** Characters ÷ ratio, starting at 4 chars per token and corrected after
   every call from the `usage.prompt_tokens` the gateway returns (clamped 1.5 to 6; gateways
@@ -387,6 +387,12 @@ go run ./cmd -user ash -test "go test ./..."
 Backend `config.yaml`: `base_branch`, `allowed_repos`, and a `models` list where each entry
 has `id`, `endpoint`, `model`, `enabled`. The first entry with `enabled: true` is used; if
 none is enabled agentd refuses to start. Unknown keys are an error. Config is read with viper.
+
+In both programs `config.yaml` is read once: `main` calls `config.GetConfig`, which returns a
+struct shaped like the file, and passes on only the parts each package needs. In the backend
+the enabled `ModelConfig` goes to `llm.New`, and the repo check and base branch go to
+`orchestrator.New`. In the TUI the Jira endpoint goes to `tui.Deps`. A change to the file
+needs a restart.
 
 Before the first real run, check as the agentd user that `git clone <repo>` and
 `git push` work without prompts.
